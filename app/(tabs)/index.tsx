@@ -1,98 +1,140 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
-
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+import React, { useState } from 'react';
+import {
+  Button, FlatList,
+  Text, TextInput,
+  TouchableOpacity,
+  View
+} from 'react-native';
 
 export default function HomeScreen() {
-  return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+  const [title, setTitle] = useState('');
+  const [amount, setAmount] = useState('');
+  const [expenses, setExpenses] = useState<any[]>([]);
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+  const addExpense = () => {
+    if (title.trim() === '' || amount.trim() === '') {
+      alert("Please enter valid title and amount");
+      return;
+    }
+
+    const parsedAmount = parseFloat(amount);
+
+    if (isNaN(parsedAmount)) {
+      alert("Amount must be a number");
+      return;
+    }
+
+    const newExpense = {
+      id: Date.now().toString(),
+      title,
+      amount: parsedAmount,
+      date: new Date().toLocaleDateString() // ⭐ added
+    };
+
+    setExpenses([...expenses, newExpense]);
+    setTitle('');
+    setAmount('');
+  };
+
+  const deleteExpense = (id: string) => {
+    setExpenses(expenses.filter(item => item.id !== id));
+  };
+
+  const total = expenses.reduce((sum, item) => sum + item.amount, 0);
+
+  return (
+    <View style={{
+      flex: 1,
+      padding: 20,
+      marginTop: 40,
+      backgroundColor: 'white'
+    }}>
+
+      <Text style={{
+        fontSize: 26,
+        fontWeight: 'bold',
+        color: 'black',
+        textAlign: 'center'
+      }}>
+        Expense Tracker
+      </Text>
+
+      <TextInput
+        placeholder="Enter title"
+        placeholderTextColor="#888"
+        value={title}
+        onChangeText={setTitle}
+        style={{
+          borderWidth: 1,
+          marginTop: 20,
+          padding: 10,
+          borderRadius: 5,
+          backgroundColor: 'white',
+          color: 'black'
+        }}
+      />
+
+      <TextInput
+        placeholder="Enter amount"
+        placeholderTextColor="#888"
+        value={amount}
+        onChangeText={setAmount}
+        keyboardType="numeric"
+        style={{
+          borderWidth: 1,
+          marginTop: 10,
+          padding: 10,
+          borderRadius: 5,
+          backgroundColor: 'white',
+          color: 'black'
+        }}
+      />
+
+      {/* Buttons Section */}
+      <View style={{ marginTop: 10 }}>
+        <Button title="Add Expense" onPress={addExpense} />
+      </View>
+
+      <View style={{ marginTop: 10 }}>
+        <Button title="Clear All" onPress={() => setExpenses([])} />
+      </View>
+
+      <Text style={{
+        marginTop: 20,
+        fontSize: 18,
+        color: 'black',
+        fontWeight: 'bold'
+      }}>
+        Total: ₹ {total}
+      </Text>
+
+      <FlatList
+        data={expenses}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item }) => (
+          <TouchableOpacity onPress={() => deleteExpense(item.id)}>
+            <Text style={{
+              padding: 12,
+              marginTop: 10,
+              backgroundColor: '#e6e6e6',
+              borderRadius: 5,
+              color: 'black'
+            }}>
+              {item.title} - ₹ {item.amount} ({item.date})
+            </Text>
+          </TouchableOpacity>
+        )}
+        ListEmptyComponent={
+          <Text style={{
+            marginTop: 20,
+            textAlign: 'center',
+            color: 'gray'
+          }}>
+            No expenses added yet
+          </Text>
+        }
+      />
+
+    </View>
   );
 }
-
-const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
-  },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
-  },
-});
